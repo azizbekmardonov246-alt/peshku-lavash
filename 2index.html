@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onlayn Menyu va Buyurtma</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--brd:rgba(255,255,255,.1);--txt:#f8fafc;--mut:#94a3b8;--acc:#f97316;--grn:#10b981}
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+body{background:var(--bg);color:var(--txt);padding:14px 14px 90px;display:flex;justify-content:center}
+.box{width:100%;max-width:480px;display:flex;flex-direction:column;gap:14px}
+header{background:linear-gradient(135deg,#f97316,#ea580c);padding:18px;border-radius:18px;color:#fff}
+header h1{font-size:21px;margin-bottom:4px}
+header p{font-size:13px;opacity:.9}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.cat{background:var(--card);border:1px solid var(--brd);color:var(--txt);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.cat.act{background:var(--acc);border-color:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.ico{font-size:38px;text-align:center;background:rgba(0,0,0,.2);padding:12px;border-radius:12px}
+.item h3{font-size:15px}
+.item small{font-size:12px;color:var(--mut);display:block}
+.prc{font-size:15px;font-weight:700;color:var(--acc)}
+.add{background:var(--acc);color:#fff;border:none;padding:9px;border-radius:10px;font-weight:700;cursor:pointer;width:100%}
+.cnt{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.25);border-radius:10px;padding:4px}
+.cnt button{background:var(--acc);color:#fff;border:none;width:28px;height:28px;border-radius:8px;font-weight:700;cursor:pointer}
+.bar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:480px;background:var(--grn);color:#fff;padding:14px 18px;border-radius:16px;display:flex;justify-content:space-between;align-items:center;font-weight:700;cursor:pointer;box-shadow:0 8px 25px rgba(16,185,129,.4);z-index:10}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.mcard{background:var(--card);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:20px;display:flex;flex-direction:column;gap:12px;max-height:85vh;overflow-y:auto}
+.mhdr{display:flex;justify-content:space-between;align-items:center}
+.inp{width:100%;padding:11px;border-radius:10px;border:1px solid var(--brd);background:var(--bg);color:var(--txt);font-size:14px}
+.ord{background:var(--grn);color:#fff;border:none;padding:14px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer}
+.hid{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+  <header>
+    <h1>🍔 Peshku Burger & Lavash</h1>
+    <p>⏰ Ish vaqti: 09:00 – 23:00 | 🚚 Yetkazib berish zakas ichda</p>
+  </header>
+
+  <div class="cats">
+    <div class="cat act" onclick="flt('all',this)">Barchasi</div>
+    <div class="cat" onclick="flt('food',this)">Taomlar</div>
+    <div class="cat" onclick="flt('drink',this)">Ichimliklar</div>
+    <div class="cat" onclick="flt('sweet',this)">Shirinliklar</div>
+  </div>
+
+  <div class="grid" id="menu"></div>
+</div>
+
+<div class="bar hid" id="cbar" onclick="openM()">
+  <span id="ccnt">🛒 Savat: 0 ta</span>
+  <span id="ctot">0 so'm →</span>
+</div>
+
+<div class="modal hid" id="mdl">
+  <div class="mcard">
+    <div class="mhdr">
+      <h3>Sizning buyurtmangiz</h3>
+      <button onclick="closeM()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer">✕</button>
+    </div>
+    <div id="clist"></div>
+    <input class="inp" id="uname" placeholder="Ismingiz (masalan:Aziz)">
+    <input class="inp" id="uphone" type="tel" placeholder="Telefon: +998 12 345 67 89">
+    <input class="inp" id="uaddr" placeholder="Manzil (masalan: Yashash manzilingiz)">
+    <button class="ord" onclick="sendOrder()">Telegram orqali buyurtma berish</button>
+  </div>
+</div>
+
+<script>
+// BIZNES EGASINING TELEGRAM USERNAME MANZILI (Azizbek_09_25):
+const OWNER_TELEGRAM = "Azizbek_09_25";
+
+const items = [
+  {id:1, cat:'food', ico:'🌯', name:'Tandir Lavash', desc:'Mol go‘shti, pishloq, sous', price:32000},
+  {id:2, cat:'food', ico:'🍔', name:'Shohona Burger', desc:'Ikki qavatli kotlet, pishloq', price:35000},
+  {id:3, cat:'food', ico:'🍕', name:'Pepperoni Pitsa', desc:'30 sm, dudlangan kolbasa', price:65000},
+  {id:4, cat:'food', ico:'🍟', name:'Kartoshka Fri', desc:'Katta porsiya + ketchup', price:16000},
+  {id:5, cat:'drink', ico:'🥤', name:'Coca-Cola 1L', desc:'Muzdek gazlangan ichimlik', price:12000},
+  {id:6, cat:'drink', ico:'☕', name:'Kapuchino', desc:'Tabiiy qahva va sut ko‘pigi', price:15000},
+  {id:7, cat:'sweet', ico:'🍩', name:'Shokoladli Donat', desc:'Yumshoq shirin kulcha', price:14000},
+  {id:8, cat:'sweet', ico:'🍰', name:'Chizkeyk', desc:'Qulupnayli shirinlik', price:22000}
+];
+
+let cart = {}, curCat = 'all';
+
+function render(){
+  const m = document.getElementById('menu');
+  m.innerHTML = '';
+  items.filter(x => curCat === 'all' || x.cat === curCat).forEach(x => {
+    const q = cart[x.id] || 0;
+    const btn = q === 0
+      ? `<button class="add" onclick="chg(${x.id},1)">+ Qo‘shish</button>`
+      : `<div class="cnt"><button onclick="chg(${x.id},-1)">-</button><b>${q}</b><button onclick="chg(${x.id},1)">+</button></div>`;
+    m.innerHTML += `<div class="item"><div><div class="ico">${x.ico}</div><h3>${x.name}</h3><small>${x.desc}</small></div><div><div class="prc">${x.price.toLocaleString('uz-UZ')} so'm</div>${btn}</div></div>`;
+  });
+  updBar();
+}
+
+function chg(id, d){
+  cart[id] = (cart[id] || 0) + d;
+  if(cart[id] <= 0) delete cart[id];
+  render();
+  if(!document.getElementById('mdl').classList.contains('hid')) renderCart();
+}
+
+function updBar(){
+  let c = 0, t = 0;
+  for(let id in cart){
+    const it = items.find(x => x.id == id);
+    c += cart[id]; t += it.price * cart[id];
+  }
+  const bar = document.getElementById('cbar');
+  bar.classList.toggle('hid', c === 0);
+  document.getElementById('ccnt').innerText = `🛒 Savat: ${c} ta`;
+  document.getElementById('ctot').innerText = `${t.toLocaleString('uz-UZ')} so'm →`;
+}
+
+function flt(cat, el){
+  curCat = cat;
+  document.querySelectorAll('.cat').forEach(x => x.classList.remove('act'));
+  el.classList.add('act');
+  render();
+}
+
+function openM(){ renderCart(); document.getElementById('mdl').classList.remove('hid'); }
+function closeM(){ document.getElementById('mdl').classList.add('hid'); }
+
+function renderCart(){
+  const cl = document.getElementById('clist');
+  cl.innerHTML = '';
+  let t = 0;
+  for(let id in cart){
+    const it = items.find(x => x.id == id);
+    const sum = it.price * cart[id]; t += sum;
+    cl.innerHTML += `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)"><span>${it.name} x${cart[id]}</span><b>${sum.toLocaleString('uz-UZ')} so'm</b></div>`;
+  }
+  cl.innerHTML += `<div style="text-align:right;font-size:17px;font-weight:700;margin-top:8px;color:#10b981">Jami: ${t.toLocaleString('uz-UZ')} so'm</div>`;
+}
+
+function sendOrder(){
+  const nm = document.getElementById('uname').value.trim();
+  const ph = document.getElementById('uphone').value.trim();
+  const ad = document.getElementById('uaddr').value.trim();
+  if(!nm || !ph){ alert("Iltimos, ismingiz va telefon raqamingizni kiriting!"); return; }
+  let txt = `🆕 YANGI BUYURTMA:\n👤 Mijoz: ${nm}\n📞 Tel: ${ph}\n📍 Manzil: ${ad || 'Olib ketish'}\n\n🛒 Mahsulotlar:\n`, t = 0;
+  for(let id in cart){
+    const it = items.find(x => x.id == id);
+    txt += `- ${it.name} (${cart[id]} ta) = ${(it.price*cart[id]).toLocaleString('uz-UZ')} so'm\n`;
+    t += it.price * cart[id];
+  }
+  txt += `\n💰 JAMI: ${t.toLocaleString('uz-UZ')} so'm`;
+  const url = String.fromCharCode(104,116,116,112,115,58,47,47,116,46,109,101,47) + OWNER_TELEGRAM + "?text=" + encodeURIComponent(txt);
+  window.open(url, '_blank');
+}
+
+render();
+</script>
+</body>
+</html>
